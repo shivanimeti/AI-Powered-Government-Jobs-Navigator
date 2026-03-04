@@ -1,0 +1,161 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<main class="flex-1 flex flex-col items-center justify-center">
+    <!-- Filter section with normal width -->
+    <section class="bg-white dark:bg-gray-900 rounded-xl shadow-lg p-6 md:p-10 mt-8 md:mt-12 max-w-2xl text-center border border-gray-100 dark:border-gray-700">
+        <h1 class="text-2xl md:text-3xl font-extrabold text-blue-800 mb-2 md:mb-4">Find Your Dream Government Job</h1>
+        <p class="text-gray-600 dark:text-gray-300 mb-4 md:mb-8">Filter government job openings by qualification, state, organization category, and specific company.</p>
+        <form method="get" class="flex flex-col gap-2 md:gap-4 mb-4 md:mb-8">
+            {% csrf_token %}
+            <div class="flex flex-col md:flex-row gap-2 md:gap-4">
+                <!-- Qualification Filter -->
+                <div class="w-full">
+                    <label for="qualification" class="block text-left text-gray-700 dark:text-gray-200 font-medium mb-1 md:mb-2">Qualification</label>
+                    <select id="qualification" name="qualification" class="rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1 md:px-4 md:py-2 w-full">
+                        <option value="">All Qualifications</option>
+                        {% for qual in qualifications %}
+                            <option value="{{ qual }}" {% if selected_qualification == qual %}selected{% endif %}>{{ qual }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <!-- State Filter -->
+                <div class="w-full">
+                    <label for="state" class="block text-left text-gray-700 dark:text-gray-200 font-medium mb-1 md:mb-2">State</label>
+                    <select id="state" name="state" class="rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1 md:px-4 md:py-2 w-full">
+                        <option value="">All States</option>
+                        {% for state in state_names %}
+                            <option value="{{ state }}" {% if selected_state == state %}selected{% endif %}>{{ state }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="flex flex-col md:flex-row gap-2 md:gap-4">
+                <!-- Category Filter -->
+                <div class="w-full">
+                    <label for="category" class="block text-left text-gray-700 dark:text-gray-200 font-medium mb-1 md:mb-2">Organization Category</label>
+                    <select id="category" name="category" class="rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1 md:px-4 md:py-2 w-full">
+                        <option value="">All Categories</option>
+                        {% for category in category_names %}
+                            <option value="{{ category }}" {% if selected_category == category %}selected{% endif %}>{{ category }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <!-- Company Filter -->
+                <div class="w-full">
+                    <label for="company" class="block text-left text-gray-700 dark:text-gray-200 font-medium mb-1 md:mb-2">Specific Company</label>
+                    <select id="company" name="company" class="rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1 md:px-4 md:py-2 w-full">
+                        <option value="">All Companies</option>
+                        {% for c in companies %}
+                            <option value="{{ c }}" {% if selected_company == c %}selected{% endif %}>{{ c }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <button type="submit" class="w-full md:w-auto bg-blue-700 hover:bg-blue-800 text-white font-semibold px-4 py-1 md:px-6 md:py-2 rounded-lg shadow self-center md:self-end">Filter Jobs</button>
+        </form>
+    </section>
+
+    <!-- Results section with increased width -->
+    <section class="bg-white dark:bg-gray-900 rounded-xl shadow-lg p-6 md:p-10 mt-4 md:mt-8 w-full max-w-[95%] text-center border border-gray-100 dark:border-gray-700">
+        <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm table-fixed border-collapse">
+                <thead>
+                    <tr class="bg-gray-50 dark:bg-gray-800">
+                        {% if jobs and jobs.0 %}
+                            {% for key in jobs.0.keys %}
+                                <th class="sticky top-0 z-10 px-1 py-1 md:px-2 md:py-2 border-b border-gray-200 dark:border-gray-700 whitespace-nowrap text-xs font-semibold max-w-[100px] md:max-w-[150px] truncate text-gray-700 dark:text-gray-200 bg-gray-50 dark:bg-gray-800">{{ key }}</th>
+                            {% endfor %}
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for job in jobs %}
+                        <tr class="odd:bg-white even:bg-gray-50 dark:odd:bg-gray-900 dark:even:bg-gray-800 hover:bg-blue-50 dark:hover:bg-gray-700/60">
+                            {% for key, value in job.items %}
+                                <td class="px-1 py-1 md:px-2 md:py-2 border-b border-gray-200 dark:border-gray-700 whitespace-nowrap text-xs max-w-[100px] md:max-w-[150px] truncate hover:overflow-visible hover:whitespace-normal hover:z-10 hover:bg-white dark:hover:bg-gray-900 hover:shadow-lg">
+                                    {% if key == "More Information" %}
+                                        <a href="{% url 'chatbot' %}?job_details=true&post_date={{ job.Post_Date|urlencode }}&name={{ job.Name|urlencode }}&post={{ job.Post|urlencode }}&qualification={{ job.Qualification|urlencode }}&last_date={{ job.Last_Date|urlencode }}&advt_no={{ job.Advt_No|urlencode }}" 
+                                           class="inline-flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white px-2 py-0.5 md:px-3 md:py-1 rounded text-xs mr-1 md:mr-2">
+                                            <i class="fa-solid fa-circle-info"></i>
+                                            Get Details
+                                        </a>
+                                        {% with job_json=job|safe %}
+                                        <button 
+                                            class="wishlist-btn inline-flex items-center gap-1 {% if job_json in wishlist_items %}bg-green-500 hover:bg-green-600 text-white{% else %}bg-gray-300 hover:bg-gray-400 text-gray-700 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-100{% endif %} px-2 py-0.5 md:px-3 md:py-1 rounded text-xs"
+                                            data-job-details="{{ job_json|escapejs }}"
+                                            data-job-id="{{ forloop.counter }}"
+                                            >
+                                            <i class="fa-solid fa-heart"></i>
+                                            {% if job_json in wishlist_items %}✓ Wishlisted{% else %}Wishlist{% endif %}
+                                        </button>
+                                        {% endwith %}
+                                    {% else %}
+                                        <span class="text-gray-800 dark:text-gray-100">{{ value }}</span>
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="100%" class="text-center py-3 md:py-6">No jobs found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const wishlistButtons = document.querySelectorAll('.wishlist-btn');
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+        wishlistButtons.forEach(button => {
+            button.addEventListener('click', function(event) {
+                event.preventDefault();
+
+                const jobDetails = this.dataset.jobDetails;
+                const jobId = this.dataset.jobId;
+                const btn = this;
+
+                // Ensure jobDetails is properly formatted as JSON
+                let jobDetailsObj;
+                try {
+                    jobDetailsObj = JSON.parse(jobDetails);
+                } catch (e) {
+                    console.error('Error parsing job details:', e);
+                    alert('Invalid job details format');
+                    return;
+                }
+
+                fetch('/toggle_wishlist/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': csrfToken
+                    },
+                    body: `job_details=${encodeURIComponent(JSON.stringify(jobDetailsObj))}`
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'added') {
+                        btn.classList.remove('bg-gray-300', 'hover:bg-gray-400', 'text-gray-700');
+                        btn.classList.add('bg-green-500', 'hover:bg-green-600', 'text-white');
+                        btn.textContent = '✓ Wishlisted';
+                    } else if (data.status === 'removed') {
+                        btn.classList.remove('bg-green-500', 'hover:bg-green-600', 'text-white');
+                        btn.classList.add('bg-gray-300', 'hover:bg-gray-400', 'text-gray-700');
+                        btn.textContent = 'Wishlist';
+                    } else {
+                        alert(data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred. Please try again.');
+                });
+            });
+        });
+    });
+</script>
+{% endblock content %}
